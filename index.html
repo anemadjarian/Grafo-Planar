@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grafos Interativos — Planaridade</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#fff; --line:#e2e6ec; --text:#1f2933; --muted:#667085;
+    --accent:#2f6fdd; --ok:#1a8f4c; --okbg:#e6f5ec; --bad:#d6342c; --badbg:#fdecea; --warn:#b26a00; --warnbg:#fff3de;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.55 -apple-system,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+  header{padding:14px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+  header h1{margin:0;font-size:19px}
+  header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;padding:16px;max-width:1300px;margin:0 auto}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-bottom:1px solid var(--line);align-items:center}
+  button,select{font:inherit;font-size:13.5px;padding:6px 11px;border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;color:var(--text)}
+  button:hover,select:hover{border-color:#b8c2d0}
+  button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+  #board{display:block;width:100%;height:560px;touch-action:none;background:
+    linear-gradient(#fff,#fff);border-radius:0 0 10px 10px;user-select:none;-webkit-user-select:none}
+  #board.t-move{cursor:default} #board.t-vertex{cursor:crosshair} #board.t-edge{cursor:pointer} #board.t-delete{cursor:not-allowed}
+  .edge{stroke:#7b8aa0;stroke-width:2.5;stroke-linecap:round}
+  .edge.bad{stroke:var(--bad);stroke-width:3.2}
+  .hit{stroke:transparent;stroke-width:16}
+  .vtx{fill:#dbe7fb;stroke:var(--accent);stroke-width:2.5}
+  .vtx.bad{fill:#fdd;stroke:var(--bad)}
+  .vtx.sel{fill:var(--accent)}
+  .vtx.sel + text{fill:#fff}
+  .vlabel{font-size:13px;font-weight:600;text-anchor:middle;dominant-baseline:central;fill:#183b7a;pointer-events:none}
+  .xpt{fill:#fff;stroke:var(--bad);stroke-width:2.5}
+  .side{padding:14px;display:flex;flex-direction:column;gap:12px}
+  .badge{border-radius:9px;padding:10px 12px;border:1px solid}
+  .badge small{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}
+  .badge b{font-size:16px}
+  .ok{background:var(--okbg);border-color:#b7e0c6;color:var(--ok)}
+  .bad{background:var(--badbg);border-color:#f3c0bc;color:var(--bad)}
+  .warn{background:var(--warnbg);border-color:#f1d49b;color:var(--warn)}
+  .neutral{background:#f1f3f6;border-color:var(--line);color:var(--muted)}
+  #explain{margin:0;font-size:13.5px}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .stat{background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+  .stat span{display:block;font-size:11.5px;color:var(--muted)}
+  .stat b{font-size:17px}
+  details{font-size:13.5px;color:var(--muted)}
+  details summary{cursor:pointer;color:var(--text);font-weight:600}
+  details ul{margin:6px 0 0;padding-left:18px}
+  .hint{font-size:12.5px;color:var(--muted);padding:8px 12px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Grafos Interativos — as arestas se cruzam?</h1>
+  <p>Arraste os vértices, crie e apague arestas e veja em tempo real se o desenho tem cruzamentos e se o grafo é planar.</p>
+</header>
+
+<main>
+  <section class="card">
+    <div class="toolbar">
+      <button id="t-move" class="active" data-tool="move">Mover</button>
+      <button id="t-vertex" data-tool="vertex">+ Vértice</button>
+      <button id="t-edge" data-tool="edge">+ Aresta</button>
+      <button id="t-delete" data-tool="delete">Apagar</button>
+      <span class="sep"></span>
+      <select id="preset" aria-label="Grafos prontos"></select>
+      <button id="random">Aleatório</button>
+      <button id="untangle">Desembaraçar</button>
+      <button id="clear">Limpar</button>
+    </div>
+    <svg id="board" class="t-move" role="img" aria-label="Área de desenho do grafo"></svg>
+    <div class="hint" id="hint"></div>
+  </section>
+
+  <aside class="card side">
+    <div id="drawStatus" class="badge neutral"><small>Desenho atual</small><b>—</b></div>
+    <div id="graphStatus" class="badge neutral"><small>Grafo</small><b>—</b></div>
+    <p id="explain"></p>
+    <div class="stats">
+      <div class="stat"><span>Vértices (V)</span><b id="sV">0</b></div>
+      <div class="stat"><span>Arestas (E)</span><b id="sE">0</b></div>
+      <div class="stat"><span>Componentes (C)</span><b id="sC">0</b></div>
+      <div class="stat"><span>Cruzamentos</span><b id="sX">0</b></div>
+      <div class="stat" style="grid-column:span 2"><span>Faces se planar (E − V + C + 1)</span><b id="sF">—</b></div>
+    </div>
+    <details>
+      <summary>O que é um grafo planar?</summary>
+      <ul>
+        <li>Um grafo é <b>planar</b> se existe <i>algum</i> desenho dele sem cruzamento de arestas.</li>
+        <li>Se o desenho atual tem cruzamentos, o grafo ainda pode ser planar: mova os vértices.</li>
+        <li><b>K5</b> e <b>K3,3</b> não são planares. Todo grafo não planar contém um deles (Kuratowski).</li>
+        <li>Num grafo planar simples com V ≥ 3: E ≤ 3V − 6.</li>
+      </ul>
+    </details>
+  </aside>
+</main>
+
+<script>
+"use strict";
+/* ===================== PARTE PURA (testável fora do navegador) ===================== */
+// PURE-START
+const R = 18; // raio do vértice (px)
+
+// Interseção própria entre segmentos p1p2 e p3p4. Retorna o ponto ou null.
+function segInter(p1, p2, p3, p4) {
+  const d = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const d1 = d(p3, p4, p1), d2 = d(p3, p4, p2), d3 = d(p1, p2, p3), d4 = d(p1, p2, p4);
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) {
+    const t = d1 / (d1 - d2);
+    return { x: p1.x + t * (p2.x - p1.x), y: p1.y + t * (p2.y - p1.y) };
+  }
+  return null;
+}
+
+function distPointSeg(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+  let t = l2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+// V: [{id,x,y}], E: [[idA,idB]]
+function analyze(V, E) {
+  const P = new Map(V.map(v => [v.id, v]));
+  const crossings = [], touches = [], badEdges = new Set(), badVerts = new Set();
+  for (let i = 0; i < E.length; i++) {
+    for (let j = i + 1; j < E.length; j++) {
+      const [a, b] = E[i], [c, d] = E[j];
+      if (a === c || a === d || b === c || b === d) continue;
+      const pt = segInter(P.get(a), P.get(b), P.get(c), P.get(d));
+      if (pt) { crossings.push({ i, j, pt }); badEdges.add(i); badEdges.add(j); }
+    }
+    for (const v of V) {
+      if (v.id === E[i][0] || v.id === E[i][1]) continue;
+      if (distPointSeg(v, P.get(E[i][0]), P.get(E[i][1])) < R) {
+        touches.push({ e: i, v: v.id }); badEdges.add(i); badVerts.add(v.id);
+      }
+    }
+  }
+  return { crossings, touches, badEdges, badVerts };
+}
+
+function countCross(p, edgesIdx) {
+  let c = 0;
+  for (let i = 0; i < edgesIdx.length; i++)
+    for (let j = i + 1; j < edgesIdx.length; j++) {
+      const [a, b] = edgesIdx[i], [x, y] = edgesIdx[j];
+      if (a === x || a === y || b === x || b === y) continue;
+      if (segInter(p[a], p[b], p[x], p[y])) c++;
+    }
+  return c;
+}
+
+function components(n, adj) {
+  const seen = Array(n).fill(false); let c = 0;
+  for (let s = 0; s < n; s++) {
+    if (seen[s]) continue; c++;
+    const st = [s]; seen[s] = true;
+    while (st.length) { const u = st.pop(); for (const w of adj[u]) if (!seen[w]) { seen[w] = true; st.push(w); } }
+  }
+  return c;
+}
+
+// Blocos (componentes biconexas) por Tarjan, devolvendo listas de arestas.
+function biconnectedBlocks(n, adj) {
+  const disc = Array(n).fill(-1), low = Array(n).fill(0), st = [], res = [];
+  let t = 0;
+  function dfs(u, p) {
+    disc[u] = low[u] = t++;
+    for (const w of adj[u]) {
+      if (w === p) continue;
+      if (disc[w] === -1) {
+        st.push([u, w]); dfs(w, u);
+        low[u] = Math.min(low[u], low[w]);
+        if (low[w] >= disc[u]) {
+          const comp = []; let e;
+          do { e = st.pop(); comp.push(e); } while (!(e[0] === u && e[1] === w));
+          res.push(comp);
+        }
+      } else if (disc[w] < disc[u]) { st.push([u, w]); low[u] = Math.min(low[u], disc[w]); }
+    }
+  }
+  for (let i = 0; i < n; i++) if (disc[i] === -1) dfs(i, -1);
+  return res;
+}
+
+// Algoritmo DMP (Demoucron–Malgrange–Pertuiset) para um bloco biconexo.
+function dmpPlanar(edges) {
+  const adj = new Map();
+  const add = (a, b) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(b); };
+  for (const [a, b] of edges) { add(a, b); add(b, a); }
+  const key = (a, b) => (a < b ? a + '-' + b : b + '-' + a);
+
+  // 1) ciclo inicial
+  let cycle = null; const par = new Map(), state = new Map();
+  (function dfs(u, p) {
+    state.set(u, 1);
+    for (const w of adj.get(u)) {
+      if (cycle) return;
+      if (w === p) continue;
+      if (!state.has(w)) { par.set(w, u); dfs(w, u); }
+      else if (state.get(w) === 1) {
+        const c = []; let x = u;
+        while (x !== w) { c.push(x); x = par.get(x); }
+        c.push(w); cycle = c; return;
+      }
+    }
+    state.set(u, 2);
+  })(edges[0][0], -1);
+
+  const Hv = new Set(cycle), He = new Set();
+  for (let i = 0; i < cycle.length; i++) He.add(key(cycle[i], cycle[(i + 1) % cycle.length]));
+  const faces = [cycle.slice(), cycle.slice()];
+
+  while (He.size < edges.length) {
+    // 2) fragmentos
+    const frags = [];
+    for (const [a, b] of edges)
+      if (!He.has(key(a, b)) && Hv.has(a) && Hv.has(b)) frags.push({ att: [a, b], comp: null });
+    const seen = new Set();
+    for (const s of adj.keys()) {
+      if (Hv.has(s) || seen.has(s)) continue;
+      const comp = new Set([s]), att = new Set(), q = [s]; seen.add(s);
+      while (q.length) {
+        const u = q.pop();
+        for (const w of adj.get(u)) {
+          if (Hv.has(w)) att.add(w);
+          else if (!seen.has(w)) { seen.add(w); comp.add(w); q.push(w); }
+        }
+      }
+      frags.push({ att: [...att], comp });
+    }
+    // 3) faces admissíveis
+    for (const f of frags) {
+      f.adm = [];
+      faces.forEach((face, idx) => { if (f.att.every(a => face.includes(a))) f.adm.push(idx); });
+      if (!f.adm.length) return false;
+    }
+    const pick = frags.find(f => f.adm.length === 1) || frags[0];
+    const fi = pick.adm[0];
+    // 4) caminho dentro do fragmento
+    let path;
+    if (!pick.comp) path = [pick.att[0], pick.att[1]];
+    else {
+      const a = pick.att[0], prev = new Map(), q = [];
+      for (const w of adj.get(a)) if (pick.comp.has(w)) { prev.set(w, a); q.push(w); }
+      let end = null, last = null;
+      for (let h = 0; h < q.length && end === null; h++) {
+        const u = q[h];
+        for (const w of adj.get(u)) {
+          if (Hv.has(w) && w !== a) { end = w; last = u; break; }
+          if (pick.comp.has(w) && !prev.has(w)) { prev.set(w, u); q.push(w); }
+        }
+      }
+      path = [end];
+      for (let x = last; x !== a; x = prev.get(x)) path.unshift(x);
+      path.unshift(a);
+    }
+    const a = path[0], b = path[path.length - 1], inner = path.slice(1, -1);
+    const f = faces[fi], L = f.length, i = f.indexOf(a), j = f.indexOf(b);
+    const A = [], B = [];
+    for (let k = i; k !== j; k = (k + 1) % L) A.push(f[k]);
+    A.push(f[j]); A.push(...inner.slice().reverse());
+    for (let k = j; k !== i; k = (k + 1) % L) B.push(f[k]);
+    B.push(f[i]); B.push(...inner);
+    faces[fi] = A; faces.push(B);
+    for (const x of inner) Hv.add(x);
+    for (let k = 0; k < path.length - 1; k++) He.add(key(path[k], path[k + 1]));
+  }
+  return true;
+}
+
+// ids de vértices e pares de ids -> { planar, reason }
+function isPlanar(ids, E) {
+  const n = ids.length, m = E.length;
+  if (n >= 3 && m > 3 * n - 6) return { planar: false, reason: 'euler' };
+  if (m < 9) return { planar: true };
+  const idx = new Map(ids.map((id, i) => [id, i]));
+  const adj = Array.from({ length: n }, () => []);
+  for (const [a, b] of E) { adj[idx.get(a)].push(idx.get(b)); adj[idx.get(b)].push(idx.get(a)); }
+  for (const block of biconnectedBlocks(n, adj)) {
+    if (block.length < 9) continue; // blocos com < 9 arestas nunca contêm K5 / K3,3
+    if (!dmpPlanar(block)) return { planar: false, reason: 'kuratowski' };
+  }
+  return { planar: true };
+}
+
+// Busca por um desenho com o menor número de cruzamentos (Fruchterman–Reingold com reinícios).
+function findLayout(n, edgesIdx, W, H) {
+  if (n === 0) return [];
+  const m = 40, k = Math.sqrt(Math.max(1, (W - 2 * m) * (H - 2 * m)) / n) * 0.7;
+  let best = null, bc = Infinity;
+  const deadline = Date.now() + 1200;
+  for (let t = 0; t < 80 && bc > 0 && Date.now() < deadline; t++) {
+    const p = Array.from({ length: n }, () => ({ x: m + Math.random() * (W - 2 * m), y: m + Math.random() * (H - 2 * m) }));
+    let temp = W / 8;
+    for (let it = 0; it < 150; it++) {
+      const d = p.map(() => ({ x: 0, y: 0 }));
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const dx = p[i].x - p[j].x, dy = p[i].y - p[j].y, dist = Math.max(0.01, Math.hypot(dx, dy)), f = k * k / dist;
+        d[i].x += dx / dist * f; d[i].y += dy / dist * f; d[j].x -= dx / dist * f; d[j].y -= dy / dist * f;
+      }
+      for (const [a, b] of edgesIdx) {
+        const dx = p[a].x - p[b].x, dy = p[a].y - p[b].y, dist = Math.max(0.01, Math.hypot(dx, dy)), f = dist * dist / k;
+        d[a].x -= dx / dist * f; d[a].y -= dy / dist * f; d[b].x += dx / dist * f; d[b].y += dy / dist * f;
+      }
+      for (let i = 0; i < n; i++) {
+        const len = Math.max(0.01, Math.hypot(d[i].x, d[i].y)), lim = Math.min(len, temp);
+        p[i].x = Math.min(W - m, Math.max(m, p[i].x + d[i].x / len * lim));
+        p[i].y = Math.min(H - m, Math.max(m, p[i].y + d[i].y / len * lim));
+      }
+      temp *= 0.97;
+    }
+    let c = countCross(p, edgesIdx);
+    // refinamento: move um vértice por vez para posições aleatórias e mantém se não piorar
+    for (let it = 0; it < 600 && c > 0 && Date.now() < deadline; it++) {
+      const v = Math.floor(Math.random() * n), old = p[v];
+      p[v] = { x: m + Math.random() * (W - 2 * m), y: m + Math.random() * (H - 2 * m) };
+      if (p.some((q, i) => i !== v && Math.hypot(q.x - p[v].x, q.y - p[v].y) < 3 * R)) { p[v] = old; continue; }
+      const c2 = countCross(p, edgesIdx);
+      if (c2 <= c) c = c2; else p[v] = old;
+    }
+    if (c < bc) { bc = c; best = p; }
+  }
+  return best;
+}
+// PURE-END
+
+/* ===================== GRAFOS PRONTOS ===================== */
+const ring = (n, cx, cy, r, off = -Math.PI / 2) =>
+  Array.from({ length: n }, (_, i) => [cx + r * Math.cos(off + 2 * Math.PI * i / n), cy + r * Math.sin(off + 2 * Math.PI * i / n)]);
+const allPairs = n => { const e = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) e.push([i, j]); return e; };
+const cyc = (o, n) => Array.from({ length: n }, (_, i) => [o + i, o + (i + 1) % n]);
+
+const PRESETS = [
+  { name: 'Grafos prontos…', build: null },
+  { name: 'K4 (desenhado com cruzamento)', build: (W, H) => ({ pts: ring(4, W / 2, H / 2, Math.min(W, H) * .36, Math.PI / 4), edges: allPairs(4) }) },
+  { name: 'K5 (não planar)', build: (W, H) => ({ pts: ring(5, W / 2, H / 2, Math.min(W, H) * .38), edges: allPairs(5) }) },
+  { name: 'K5 sem uma aresta (planar)', build: (W, H) => ({ pts: ring(5, W / 2, H / 2, Math.min(W, H) * .38), edges: allPairs(5).slice(1) }) },
+  { name: 'K3,3 (não planar)', build: (W, H) => ({ pts: ring(6, W / 2, H / 2, Math.min(W, H) * .38), edges: [0, 2, 4].flatMap(a => [1, 3, 5].map(b => [a, b])) }) },
+  { name: 'Cubo (planar)', build: (W, H) => { const r = Math.min(W, H) * .4; return { pts: [...ring(4, W / 2, H / 2, r, Math.PI / 4), ...ring(4, W / 2, H / 2, r * .5, Math.PI / 4)], edges: [...cyc(0, 4), ...cyc(4, 4), ...[0, 1, 2, 3].map(i => [i, i + 4])] }; } },
+  { name: 'Petersen (não planar)', build: (W, H) => { const r = Math.min(W, H) * .4; return { pts: [...ring(5, W / 2, H / 2, r), ...ring(5, W / 2, H / 2, r * .5)], edges: [...cyc(0, 5), ...[0, 1, 2, 3, 4].map(i => [i, i + 5]), ...[0, 1, 2, 3, 4].map(i => [5 + i, 5 + (i + 2) % 5])] }; } },
+  { name: 'Roda com 6 raios (planar)', build: (W, H) => ({ pts: [[W / 2, H / 2], ...ring(6, W / 2, H / 2, Math.min(W, H) * .38)], edges: [...cyc(1, 6), ...[1, 2, 3, 4, 5, 6].map(i => [0, i])] }) },
+  { name: 'Ciclo C6', build: (W, H) => ({ pts: ring(6, W / 2, H / 2, Math.min(W, H) * .36), edges: cyc(0, 6) }) },
+  { name: 'Grade 3×3 (planar)', build: (W, H) => { const s = Math.min(W, H) * .3, pts = [], edges = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { pts.push([W / 2 + (c - 1) * s, H / 2 + (r - 1) * s]); const i = r * 3 + c; if (c < 2) edges.push([i, i + 1]); if (r < 2) edges.push([i, i + 3]); } return { pts, edges }; } },
+  { name: 'Árvore binária', build: (W, H) => { const g = H * .25, pts = [[W / 2, 70], [W * .3, 70 + g], [W * .7, 70 + g], [W * .18, 70 + 2 * g], [W * .42, 70 + 2 * g], [W * .58, 70 + 2 * g], [W * .82, 70 + 2 * g]]; return { pts, edges: [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6]] }; } },
+];
+
+/* ===================== ESTADO E INTERFACE ===================== */
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('board');
+let V = [], E = [], nextId = 1, tool = 'move', pending = null, drag = null, cursor = null;
+let plan = { planar: true }, dirty = true, tween = 0;
+
+const $ = id => document.getElementById(id);
+const el = (name, attrs = {}) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const hasEdge = (a, b) => E.some(e => (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a));
+const size = () => ({ W: svg.clientWidth || 800, H: svg.clientHeight || 560 });
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const point = ev => { const r = svg.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
+const topoChanged = () => { dirty = true; };
+
+function addVertex(x, y) {
+  const { W, H } = size();
+  V.push({ id: nextId++, x: clamp(x, R, W - R), y: clamp(y, R, H - R) });
+  topoChanged();
+}
+
+function loadGraph(pts, edges) {
+  cancelAnimationFrame(tween);
+  V = []; E = []; nextId = 1; pending = null;
+  pts.forEach(([x, y]) => addVertex(x, y));
+  edges.forEach(([a, b]) => E.push([a + 1, b + 1]));
+  topoChanged(); render();
+}
+
+function render() {
+  if (dirty) { plan = isPlanar(V.map(v => v.id), E); dirty = false; }
+  const A = analyze(V, E), P = new Map(V.map(v => [v.id, v]));
+  svg.textContent = '';
+  E.forEach((e, i) => {
+    const a = P.get(e[0]), b = P.get(e[1]);
+    const attrs = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+    svg.appendChild(el('line', { ...attrs, class: 'edge' + (A.badEdges.has(i) ? ' bad' : '') }));
+    svg.appendChild(el('line', { ...attrs, class: 'hit', 'data-e': i }));
+  });
+  if (pending !== null && cursor) {
+    const a = P.get(pending);
+    svg.appendChild(el('line', { x1: a.x, y1: a.y, x2: cursor.x, y2: cursor.y, stroke: '#2f6fdd', 'stroke-width': 2, 'stroke-dasharray': '6 5', 'pointer-events': 'none' }));
+  }
+  for (const c of A.crossings) svg.appendChild(el('circle', { cx: c.pt.x, cy: c.pt.y, r: 6, class: 'xpt', 'pointer-events': 'none' }));
+  for (const v of V) {
+    const g = el('g', { 'data-v': v.id });
+    g.appendChild(el('circle', { cx: v.x, cy: v.y, r: R, class: 'vtx' + (A.badVerts.has(v.id) ? ' bad' : '') + (pending === v.id ? ' sel' : '') }));
+    const t = el('text', { x: v.x, y: v.y, class: 'vlabel' }); t.textContent = v.id;
+    g.appendChild(t); svg.appendChild(g);
+  }
+  updatePanel(A);
+}
+
+function setBadge(id, cls, label, text) {
+  const b = $(id); b.className = 'badge ' + cls;
+  b.querySelector('small').textContent = label; b.querySelector('b').textContent = text;
+}
+
+function updatePanel(A) {
+  const n = V.length, m = E.length, idx = new Map(V.map((v, i) => [v.id, i]));
+  const adj = Array.from({ length: n }, () => []);
+  E.forEach(([a, b]) => { adj[idx.get(a)].push(idx.get(b)); adj[idx.get(b)].push(idx.get(a)); });
+  const C = components(n, adj), X = A.crossings.length, T = A.touches.length;
+  $('sV').textContent = n; $('sE').textContent = m; $('sC').textContent = C; $('sX').textContent = X;
+  $('sF').textContent = plan.planar && n ? (m - n + C + 1) : '—';
+
+  const ex = $('explain');
+  if (n === 0) {
+    setBadge('drawStatus', 'neutral', 'Desenho atual', 'Vazio'); setBadge('graphStatus', 'neutral', 'Grafo', '—');
+    ex.textContent = 'Adicione vértices (ferramenta “+ Vértice” ou duplo clique) ou escolha um grafo pronto.'; return;
+  }
+  if (X + T === 0) setBadge('drawStatus', 'ok', 'Desenho atual', 'Sem cruzamentos');
+  else setBadge('drawStatus', 'bad', 'Desenho atual', X + (X === 1 ? ' cruzamento' : ' cruzamentos') + (T ? ` + ${T} sobre vértice${T > 1 ? 's' : ''}` : ''));
+  if (plan.planar) setBadge('graphStatus', 'ok', 'Grafo', 'É planar');
+  else setBadge('graphStatus', 'bad', 'Grafo', 'NÃO é planar');
+
+  if (!plan.planar) {
+    ex.textContent = plan.reason === 'euler'
+      ? `Não planar: E = ${m} é maior que 3V − 6 = ${3 * n - 6}. Planar simples não comporta tantas arestas, então qualquer desenho terá cruzamentos.`
+      : 'Não planar: o grafo contém uma subdivisão de K5 ou K3,3 (Teorema de Kuratowski). Qualquer desenho terá ao menos um cruzamento. Use “Desembaraçar” para minimizá-los.';
+  } else if (X + T === 0) {
+    ex.textContent = 'Nenhuma aresta se cruza neste desenho, então ele é um desenho planar do grafo.';
+  } else {
+    ex.textContent = 'O grafo é planar, mas este desenho tem arestas cruzadas (em vermelho). Existe outra disposição sem cruzamentos: arraste os vértices ou clique em “Desembaraçar”.';
+  }
+}
+
+/* ---- ferramentas ---- */
+const HINTS = {
+  move: 'Arraste os vértices. Duplo clique em área vazia cria um vértice.',
+  vertex: 'Clique em área vazia para criar um vértice.',
+  edge: 'Clique em um vértice e depois em outro para ligá-los. Esc cancela.',
+  delete: 'Clique em um vértice ou em uma aresta para apagá-lo.'
+};
+function setTool(t) {
+  tool = t; pending = null;
+  document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
+  svg.setAttribute('class', 't-' + t); $('hint').textContent = HINTS[t]; render();
+}
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+window.addEventListener('keydown', e => { if (e.key === 'Escape') { pending = null; render(); } });
+
+svg.addEventListener('pointerdown', ev => {
+  const p = point(ev), vEl = ev.target.closest('[data-v]'), eEl = ev.target.closest('[data-e]');
+  const vid = vEl ? +vEl.dataset.v : null, eid = eEl ? +eEl.dataset.e : null;
+  if (tool === 'move' && vid !== null) {
+    const v = V.find(x => x.id === vid);
+    drag = { id: vid, dx: v.x - p.x, dy: v.y - p.y };
+    svg.setPointerCapture(ev.pointerId);
+  } else if (tool === 'vertex' && vid === null) { addVertex(p.x, p.y); render(); }
+  else if (tool === 'edge') {
+    if (vid === null) pending = null;
+    else if (pending === null) pending = vid;
+    else { if (pending !== vid && !hasEdge(pending, vid)) { E.push([pending, vid]); topoChanged(); } pending = null; }
+    render();
+  } else if (tool === 'delete') {
+    if (vid !== null) { V = V.filter(v => v.id !== vid); E = E.filter(e => e[0] !== vid && e[1] !== vid); topoChanged(); render(); }
+    else if (eid !== null) { E.splice(eid, 1); topoChanged(); render(); }
+  }
+});
+svg.addEventListener('pointermove', ev => {
+  const p = point(ev);
+  if (drag) {
+    const { W, H } = size(), v = V.find(x => x.id === drag.id);
+    v.x = clamp(p.x + drag.dx, R, W - R); v.y = clamp(p.y + drag.dy, R, H - R); render();
+  } else if (pending !== null) { cursor = p; render(); }
+});
+const endDrag = () => { drag = null; };
+svg.addEventListener('pointerup', endDrag);
+svg.addEventListener('pointercancel', endDrag);
+svg.addEventListener('dblclick', ev => {
+  if (tool !== 'move' || ev.target.closest('[data-v]') || ev.target.closest('[data-e]')) return;
+  const p = point(ev); addVertex(p.x, p.y); render();
+});
+
+/* ---- botões ---- */
+$('clear').addEventListener('click', () => { loadGraph([], []); $('preset').selectedIndex = 0; });
+// Grafo conexo aleatório: 5–10 vértices em posições aleatórias, árvore geradora + arestas extras (até ~2,3·V)
+$('random').addEventListener('click', () => {
+  const { W, H } = size(), rnd = n => Math.floor(Math.random() * n);
+  const n = 5 + rnd(6), m = 40 + R, pts = [];
+  while (pts.length < n) {
+    const q = [m + Math.random() * (W - 2 * m), m + Math.random() * (H - 2 * m)];
+    if (pts.every(p => Math.hypot(p[0] - q[0], p[1] - q[1]) > 4 * R)) pts.push(q);
+  }
+  const seen = new Set(), edges = [], put = (a, b) => {
+    const k = Math.min(a, b) + '-' + Math.max(a, b);
+    if (a === b || seen.has(k)) return false; seen.add(k); edges.push([a, b]); return true;
+  };
+  for (let i = 1; i < n; i++) put(i, rnd(i));
+  const target = Math.min(n * (n - 1) / 2, n - 1 + 2 + rnd(Math.floor(1.3 * n)));
+  while (edges.length < target) put(rnd(n), rnd(n));
+  loadGraph(pts, edges); $('preset').selectedIndex = 0;
+});
+PRESETS.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = p.name; $('preset').appendChild(o); });
+$('preset').addEventListener('change', () => {
+  const p = PRESETS[+$('preset').value]; if (!p.build) return;
+  const { W, H } = size(), g = p.build(W, H); loadGraph(g.pts, g.edges);
+});
+
+$('untangle').addEventListener('click', () => {
+  if (!V.length) return;
+  const { W, H } = size(), idx = new Map(V.map((v, i) => [v.id, i]));
+  const best = findLayout(V.length, E.map(([a, b]) => [idx.get(a), idx.get(b)]), W, H);
+  const from = V.map(v => ({ x: v.x, y: v.y })), t0 = performance.now();
+  cancelAnimationFrame(tween);
+  const step = now => {
+    const t = Math.min(1, (now - t0) / 450), s = t * t * (3 - 2 * t);
+    V.forEach((v, i) => { v.x = from[i].x + (best[i].x - from[i].x) * s; v.y = from[i].y + (best[i].y - from[i].y) * s; });
+    render(); if (t < 1) tween = requestAnimationFrame(step);
+  };
+  tween = requestAnimationFrame(step);
+});
+
+/* ---- início ---- */
+setTool('move');
+$('preset').value = 1; $('preset').dispatchEvent(new Event('change'));
+</script>
+</body>
+</html>
