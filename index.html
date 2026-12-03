@@ -26,37 +26,31 @@
     linear-gradient(#fff,#fff);border-radius:0 0 10px 10px;user-select:none;-webkit-user-select:none}
   #board.t-move{cursor:default} #board.t-vertex{cursor:crosshair} #board.t-edge{cursor:pointer} #board.t-delete{cursor:not-allowed}
   .edge{stroke:#7b8aa0;stroke-width:2.5;stroke-linecap:round}
-  .edge.bad{stroke:var(--bad);stroke-width:3.2}
   .hit{stroke:transparent;stroke-width:16}
   .vtx{fill:#dbe7fb;stroke:var(--accent);stroke-width:2.5}
-  .vtx.bad{fill:#fdd;stroke:var(--bad)}
   .vtx.sel{fill:var(--accent)}
   .vtx.sel + text{fill:#fff}
   .vlabel{font-size:13px;font-weight:600;text-anchor:middle;dominant-baseline:central;fill:#183b7a;pointer-events:none}
-  .xpt{fill:#fff;stroke:var(--bad);stroke-width:2.5}
   .side{padding:14px;display:flex;flex-direction:column;gap:12px}
-  .badge{border-radius:9px;padding:10px 12px;border:1px solid}
-  .badge small{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;opacity:.8}
-  .badge b{font-size:16px}
-  .ok{background:var(--okbg);border-color:#b7e0c6;color:var(--ok)}
-  .bad{background:var(--badbg);border-color:#f3c0bc;color:var(--bad)}
-  .warn{background:var(--warnbg);border-color:#f1d49b;color:var(--warn)}
-  .neutral{background:#f1f3f6;border-color:var(--line);color:var(--muted)}
-  #explain{margin:0;font-size:13.5px}
-  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-  .stat{background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
-  .stat span{display:block;font-size:11.5px;color:var(--muted)}
-  .stat b{font-size:17px}
-  details{font-size:13.5px;color:var(--muted)}
-  details summary{cursor:pointer;color:var(--text);font-weight:600}
-  details ul{margin:6px 0 0;padding-left:18px}
+  .side h2{margin:0;font-size:15px}
+  .side p{margin:0;font-size:13.5px;color:var(--muted)}
+  .quiz{display:grid;grid-template-columns:1fr 92px;gap:8px 10px;align-items:center}
+  .quiz label{font-size:13.5px}
+  .quiz label small{display:block;color:var(--muted);font-size:11.5px}
+  .quiz input,.quiz select{width:100%;font:inherit;font-size:13.5px;padding:6px 11px;border:1px solid var(--line);background:#fff;border-radius:7px;color:var(--text)}
+  .quiz .good{border-color:var(--ok);background:var(--okbg)}
+  .quiz .wrong{border-color:var(--bad);background:var(--badbg)}
+  #check{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;letter-spacing:.03em;padding:9px 12px}
+  #check:hover{filter:brightness(.93)}
+  #quizMsg{min-height:20px;font-weight:600;font-size:14px}
+  #quizMsg.ok{color:var(--ok)} #quizMsg.no{color:var(--bad)}
   .hint{font-size:12.5px;color:var(--muted);padding:8px 12px;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
 <header>
   <h1>Grafos Interativos — as arestas se cruzam?</h1>
-  <p>Arraste os vértices, crie e apague arestas e veja em tempo real se o desenho tem cruzamentos e se o grafo é planar.</p>
+  <p>Mexa nos vértices, observe o grafo e responda: quantos vértices, arestas, componentes, cruzamentos e faces ele tem? Ele é planar?</p>
 </header>
 
 <main>
@@ -77,25 +71,19 @@
   </section>
 
   <aside class="card side">
-    <div id="drawStatus" class="badge neutral"><small>Desenho atual</small><b>—</b></div>
-    <div id="graphStatus" class="badge neutral"><small>Grafo</small><b>—</b></div>
-    <p id="explain"></p>
-    <div class="stats">
-      <div class="stat"><span>Vértices (V)</span><b id="sV">0</b></div>
-      <div class="stat"><span>Arestas (E)</span><b id="sE">0</b></div>
-      <div class="stat"><span>Componentes (C)</span><b id="sC">0</b></div>
-      <div class="stat"><span>Cruzamentos</span><b id="sX">0</b></div>
-      <div class="stat" style="grid-column:span 2"><span>Faces se planar (E − V + C + 1)</span><b id="sF">—</b></div>
+    <h2>Sua resposta</h2>
+    <p>Olhe para o desenho atual, preencha os campos e confira.</p>
+    <div class="quiz">
+      <label for="qV">Vértices</label><input id="qV" type="number" min="0" step="1" inputmode="numeric">
+      <label for="qE">Arestas</label><input id="qE" type="number" min="0" step="1" inputmode="numeric">
+      <label for="qC">Componentes conexas</label><input id="qC" type="number" min="0" step="1" inputmode="numeric">
+      <label for="qX">Cruzamentos<small>no desenho atual</small></label><input id="qX" type="number" min="0" step="1" inputmode="numeric">
+      <label for="qP">O grafo é planar?</label>
+      <select id="qP"><option value="">—</option><option value="s">Sim</option><option value="n">Não</option></select>
+      <label for="qF">Faces<small>só se for planar (conte a externa)</small></label><input id="qF" type="number" min="0" step="1" inputmode="numeric">
     </div>
-    <details>
-      <summary>O que é um grafo planar?</summary>
-      <ul>
-        <li>Um grafo é <b>planar</b> se existe <i>algum</i> desenho dele sem cruzamento de arestas.</li>
-        <li>Se o desenho atual tem cruzamentos, o grafo ainda pode ser planar: mova os vértices.</li>
-        <li><b>K5</b> e <b>K3,3</b> não são planares. Todo grafo não planar contém um deles (Kuratowski).</li>
-        <li>Num grafo planar simples com V ≥ 3: E ≤ 3V − 6.</li>
-      </ul>
-    </details>
+    <button id="check">VERIFIQUE SUA RESPOSTA</button>
+    <div id="quizMsg" role="status" aria-live="polite"></div>
   </aside>
 </main>
 
@@ -338,16 +326,17 @@ const cyc = (o, n) => Array.from({ length: n }, (_, i) => [o + i, o + (i + 1) % 
 
 const PRESETS = [
   { name: 'Grafos prontos…', build: null },
-  { name: 'K4 (desenhado com cruzamento)', build: (W, H) => ({ pts: ring(4, W / 2, H / 2, Math.min(W, H) * .36, Math.PI / 4), edges: allPairs(4) }) },
-  { name: 'K5 (não planar)', build: (W, H) => ({ pts: ring(5, W / 2, H / 2, Math.min(W, H) * .38), edges: allPairs(5) }) },
-  { name: 'K5 sem uma aresta (planar)', build: (W, H) => ({ pts: ring(5, W / 2, H / 2, Math.min(W, H) * .38), edges: allPairs(5).slice(1) }) },
-  { name: 'K3,3 (não planar)', build: (W, H) => ({ pts: ring(6, W / 2, H / 2, Math.min(W, H) * .38), edges: [0, 2, 4].flatMap(a => [1, 3, 5].map(b => [a, b])) }) },
-  { name: 'Cubo (planar)', build: (W, H) => { const r = Math.min(W, H) * .4; return { pts: [...ring(4, W / 2, H / 2, r, Math.PI / 4), ...ring(4, W / 2, H / 2, r * .5, Math.PI / 4)], edges: [...cyc(0, 4), ...cyc(4, 4), ...[0, 1, 2, 3].map(i => [i, i + 4])] }; } },
-  { name: 'Petersen (não planar)', build: (W, H) => { const r = Math.min(W, H) * .4; return { pts: [...ring(5, W / 2, H / 2, r), ...ring(5, W / 2, H / 2, r * .5)], edges: [...cyc(0, 5), ...[0, 1, 2, 3, 4].map(i => [i, i + 5]), ...[0, 1, 2, 3, 4].map(i => [5 + i, 5 + (i + 2) % 5])] }; } },
-  { name: 'Roda com 6 raios (planar)', build: (W, H) => ({ pts: [[W / 2, H / 2], ...ring(6, W / 2, H / 2, Math.min(W, H) * .38)], edges: [...cyc(1, 6), ...[1, 2, 3, 4, 5, 6].map(i => [0, i])] }) },
+  { name: 'K4', build: (W, H) => ({ pts: ring(4, W / 2, H / 2, Math.min(W, H) * .36, Math.PI / 4), edges: allPairs(4) }) },
+  { name: 'K5', build: (W, H) => ({ pts: ring(5, W / 2, H / 2, Math.min(W, H) * .38), edges: allPairs(5) }) },
+  { name: 'K5 sem uma aresta', build: (W, H) => ({ pts: ring(5, W / 2, H / 2, Math.min(W, H) * .38), edges: allPairs(5).slice(1) }) },
+  { name: 'K3,3', build: (W, H) => ({ pts: ring(6, W / 2, H / 2, Math.min(W, H) * .38), edges: [0, 2, 4].flatMap(a => [1, 3, 5].map(b => [a, b])) }) },
+  { name: 'Cubo', build: (W, H) => { const r = Math.min(W, H) * .4; return { pts: [...ring(4, W / 2, H / 2, r, Math.PI / 4), ...ring(4, W / 2, H / 2, r * .5, Math.PI / 4)], edges: [...cyc(0, 4), ...cyc(4, 4), ...[0, 1, 2, 3].map(i => [i, i + 4])] }; } },
+  { name: 'Petersen', build: (W, H) => { const r = Math.min(W, H) * .4; return { pts: [...ring(5, W / 2, H / 2, r), ...ring(5, W / 2, H / 2, r * .5)], edges: [...cyc(0, 5), ...[0, 1, 2, 3, 4].map(i => [i, i + 5]), ...[0, 1, 2, 3, 4].map(i => [5 + i, 5 + (i + 2) % 5])] }; } },
+  { name: 'Roda com 6 raios', build: (W, H) => ({ pts: [[W / 2, H / 2], ...ring(6, W / 2, H / 2, Math.min(W, H) * .38)], edges: [...cyc(1, 6), ...[1, 2, 3, 4, 5, 6].map(i => [0, i])] }) },
   { name: 'Ciclo C6', build: (W, H) => ({ pts: ring(6, W / 2, H / 2, Math.min(W, H) * .36), edges: cyc(0, 6) }) },
-  { name: 'Grade 3×3 (planar)', build: (W, H) => { const s = Math.min(W, H) * .3, pts = [], edges = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { pts.push([W / 2 + (c - 1) * s, H / 2 + (r - 1) * s]); const i = r * 3 + c; if (c < 2) edges.push([i, i + 1]); if (r < 2) edges.push([i, i + 3]); } return { pts, edges }; } },
+  { name: 'Grade 3×3', build: (W, H) => { const s = Math.min(W, H) * .3, pts = [], edges = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { pts.push([W / 2 + (c - 1) * s, H / 2 + (r - 1) * s]); const i = r * 3 + c; if (c < 2) edges.push([i, i + 1]); if (r < 2) edges.push([i, i + 3]); } return { pts, edges }; } },
   { name: 'Árvore binária', build: (W, H) => { const g = H * .25, pts = [[W / 2, 70], [W * .3, 70 + g], [W * .7, 70 + g], [W * .18, 70 + 2 * g], [W * .42, 70 + 2 * g], [W * .58, 70 + 2 * g], [W * .82, 70 + 2 * g]]; return { pts, edges: [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6]] }; } },
+  { name: 'Triângulo + quadrado', build: (W, H) => ({ pts: [...ring(3, W * .27, H / 2, H * .25), ...ring(4, W * .72, H / 2, H * .25, Math.PI / 4)], edges: [...cyc(0, 3), ...cyc(3, 4)] }) },
 ];
 
 /* ===================== ESTADO E INTERFACE ===================== */
@@ -375,66 +364,73 @@ function loadGraph(pts, edges) {
   V = []; E = []; nextId = 1; pending = null;
   pts.forEach(([x, y]) => addVertex(x, y));
   edges.forEach(([a, b]) => E.push([a + 1, b + 1]));
-  topoChanged(); render();
+  topoChanged(); resetQuiz(); render();
+}
+
+// Valores corretos do desenho atual (nunca exibidos: só usados na verificação)
+function truth() {
+  const n = V.length, m = E.length, idx = new Map(V.map((v, i) => [v.id, i]));
+  const adj = Array.from({ length: n }, () => []);
+  E.forEach(([a, b]) => { adj[idx.get(a)].push(idx.get(b)); adj[idx.get(b)].push(idx.get(a)); });
+  const C = components(n, adj);
+  return { n, m, C, X: analyze(V, E).crossings.length, planar: plan.planar, F: plan.planar ? m - n + C + 1 : null };
 }
 
 function render() {
   if (dirty) { plan = isPlanar(V.map(v => v.id), E); dirty = false; }
-  const A = analyze(V, E), P = new Map(V.map(v => [v.id, v]));
+  const P = new Map(V.map(v => [v.id, v]));
   svg.textContent = '';
   E.forEach((e, i) => {
-    const a = P.get(e[0]), b = P.get(e[1]);
-    const attrs = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
-    svg.appendChild(el('line', { ...attrs, class: 'edge' + (A.badEdges.has(i) ? ' bad' : '') }));
+    const a = P.get(e[0]), b = P.get(e[1]), attrs = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+    svg.appendChild(el('line', { ...attrs, class: 'edge' }));
     svg.appendChild(el('line', { ...attrs, class: 'hit', 'data-e': i }));
   });
   if (pending !== null && cursor) {
     const a = P.get(pending);
     svg.appendChild(el('line', { x1: a.x, y1: a.y, x2: cursor.x, y2: cursor.y, stroke: '#2f6fdd', 'stroke-width': 2, 'stroke-dasharray': '6 5', 'pointer-events': 'none' }));
   }
-  for (const c of A.crossings) svg.appendChild(el('circle', { cx: c.pt.x, cy: c.pt.y, r: 6, class: 'xpt', 'pointer-events': 'none' }));
   for (const v of V) {
     const g = el('g', { 'data-v': v.id });
-    g.appendChild(el('circle', { cx: v.x, cy: v.y, r: R, class: 'vtx' + (A.badVerts.has(v.id) ? ' bad' : '') + (pending === v.id ? ' sel' : '') }));
+    g.appendChild(el('circle', { cx: v.x, cy: v.y, r: R, class: 'vtx' + (pending === v.id ? ' sel' : '') }));
     const t = el('text', { x: v.x, y: v.y, class: 'vlabel' }); t.textContent = v.id;
     g.appendChild(t); svg.appendChild(g);
   }
-  updatePanel(A);
+  clearMarks();
 }
 
-function setBadge(id, cls, label, text) {
-  const b = $(id); b.className = 'badge ' + cls;
-  b.querySelector('small').textContent = label; b.querySelector('b').textContent = text;
+/* ---- quiz ---- */
+const FIELDS = ['qV', 'qE', 'qC', 'qX', 'qP', 'qF'];
+function clearMarks() {
+  FIELDS.forEach(id => $(id).classList.remove('good', 'wrong'));
+  $('quizMsg').textContent = ''; $('quizMsg').className = '';
 }
+function resetQuiz() { FIELDS.forEach(id => { $(id).value = ''; }); clearMarks(); }
 
-function updatePanel(A) {
-  const n = V.length, m = E.length, idx = new Map(V.map((v, i) => [v.id, i]));
-  const adj = Array.from({ length: n }, () => []);
-  E.forEach(([a, b]) => { adj[idx.get(a)].push(idx.get(b)); adj[idx.get(b)].push(idx.get(a)); });
-  const C = components(n, adj), X = A.crossings.length, T = A.touches.length;
-  $('sV').textContent = n; $('sE').textContent = m; $('sC').textContent = C; $('sX').textContent = X;
-  $('sF').textContent = plan.planar && n ? (m - n + C + 1) : '—';
-
-  const ex = $('explain');
-  if (n === 0) {
-    setBadge('drawStatus', 'neutral', 'Desenho atual', 'Vazio'); setBadge('graphStatus', 'neutral', 'Grafo', '—');
-    ex.textContent = 'Adicione vértices (ferramenta “+ Vértice” ou duplo clique) ou escolha um grafo pronto.'; return;
+$('check').addEventListener('click', () => {
+  const T = truth(), msg = $('quizMsg');
+  if (!T.n) { msg.className = 'no'; msg.textContent = 'O grafo está vazio. Crie ou escolha um grafo.'; return; }
+  const num = id => { const v = $(id).value.trim(); return v === '' ? null : Number(v); };
+  const expected = { qV: T.n, qE: T.m, qC: T.C, qX: T.X, qP: T.planar ? 's' : 'n', qF: T.F };
+  const given = { qV: num('qV'), qE: num('qE'), qC: num('qC'), qX: num('qX'), qP: $('qP').value || null, qF: num('qF') };
+  // Faces só existem se o grafo for planar: nesse caso o campo deve ficar vazio.
+  const missing = FIELDS.filter(id => (id !== 'qF' || T.planar) && given[id] === null);
+  if (missing.length) {
+    clearMarks(); missing.forEach(id => $(id).classList.add('wrong'));
+    msg.className = 'no'; msg.textContent = 'Preencha os campos marcados antes de verificar.'; return;
   }
-  if (X + T === 0) setBadge('drawStatus', 'ok', 'Desenho atual', 'Sem cruzamentos');
-  else setBadge('drawStatus', 'bad', 'Desenho atual', X + (X === 1 ? ' cruzamento' : ' cruzamentos') + (T ? ` + ${T} sobre vértice${T > 1 ? 's' : ''}` : ''));
-  if (plan.planar) setBadge('graphStatus', 'ok', 'Grafo', 'É planar');
-  else setBadge('graphStatus', 'bad', 'Grafo', 'NÃO é planar');
-
-  if (!plan.planar) {
-    ex.textContent = plan.reason === 'euler'
-      ? `Não planar: E = ${m} é maior que 3V − 6 = ${3 * n - 6}. Planar simples não comporta tantas arestas, então qualquer desenho terá cruzamentos.`
-      : 'Não planar: o grafo contém uma subdivisão de K5 ou K3,3 (Teorema de Kuratowski). Qualquer desenho terá ao menos um cruzamento. Use “Desembaraçar” para minimizá-los.';
-  } else if (X + T === 0) {
-    ex.textContent = 'Nenhuma aresta se cruza neste desenho, então ele é um desenho planar do grafo.';
-  } else {
-    ex.textContent = 'O grafo é planar, mas este desenho tem arestas cruzadas (em vermelho). Existe outra disposição sem cruzamentos: arraste os vértices ou clique em “Desembaraçar”.';
+  let hits = 0;
+  for (const id of FIELDS) {
+    const ok = id === 'qF' && !T.planar ? given.qF === null : given[id] === expected[id];
+    $(id).classList.toggle('good', ok); $(id).classList.toggle('wrong', !ok);
+    if (ok) hits++;
   }
-}
+  if (hits === FIELDS.length) { msg.className = 'ok'; msg.textContent = 'Você acertou tudo! Mova os vértices e tente de novo.'; }
+  else {
+    msg.className = 'no';
+    msg.textContent = `Acertou ${hits} de ${FIELDS.length}. Os campos em vermelho estão errados.` +
+      (!T.planar && given.qF !== null ? ' (Grafo não planar não tem número de faces: deixe esse campo vazio.)' : '');
+  }
+});
 
 /* ---- ferramentas ---- */
 const HINTS = {
